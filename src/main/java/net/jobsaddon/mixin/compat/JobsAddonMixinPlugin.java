@@ -7,13 +7,35 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-import net.fabricmc.loader.api.FabricLoader;
-
 public class JobsAddonMixinPlugin implements IMixinConfigPlugin {
 
-    @Override
-    public void onLoad(String mixinPackage) {
+    private static boolean isModLoaded(String modId) {
+        // Try Fabric first
+        try {
+            Class<?> fabricLoader = Class.forName("net.fabricmc.loader.api.FabricLoader");
+            Object instance = fabricLoader.getMethod("getInstance").invoke(null);
+            return (boolean) instance.getClass().getMethod("isModLoaded", String.class).invoke(instance, modId);
+        } catch (Exception ignored) {}
+
+        // Try NeoForge
+        try {
+            Class<?> modList = Class.forName("net.neoforged.fml.ModList");
+            Object instance = modList.getMethod("get").invoke(null);
+            return (boolean) instance.getClass().getMethod("isLoaded", String.class).invoke(instance, modId);
+        } catch (Exception ignored) {}
+
+        // Try Forge legacy
+        try {
+            Class<?> modList = Class.forName("net.minecraftforge.fml.ModList");
+            Object instance = modList.getMethod("get").invoke(null);
+            return (boolean) instance.getClass().getMethod("isLoaded", String.class).invoke(instance, modId);
+        } catch (Exception ignored) {}
+
+        return false;
     }
+
+    @Override
+    public void onLoad(String mixinPackage) {}
 
     @Override
     public String getRefMapperConfig() {
@@ -22,21 +44,27 @@ public class JobsAddonMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if ((mixinClassName.contains("TomatoBushCropBlockMixin") || mixinClassName.contains("CookingPotResultSlotMixin")) && !FabricLoader.getInstance().isModLoaded("farmersdelight"))
+        if ((mixinClassName.contains("TomatoBushCropBlockMixin") || mixinClassName.contains("CookingPotResultSlotMixin"))
+                && !isModLoaded("farmersdelight"))
             return false;
-        if (mixinClassName.contains("BlockWrapperMixin") && !FabricLoader.getInstance().isModLoaded("fallingtree"))
+        if (mixinClassName.contains("BlockWrapperMixin")
+                && !isModLoaded("fallingtree"))
             return false;
-        if ((mixinClassName.contains("ScytheItemMixin") || mixinClassName.contains("MacheteItemMixin")) && !FabricLoader.getInstance().isModLoaded("harvest_scythes"))
+        if ((mixinClassName.contains("ScytheItemMixin") || mixinClassName.contains("MacheteItemMixin"))
+                && !isModLoaded("harvest_scythes"))
             return false;
-        if (mixinClassName.contains("MobEntityMixin") && FabricLoader.getInstance().isModLoaded("rpgz"))
+        if (mixinClassName.contains("MobEntityMixin")
+                && isModLoaded("rpgz"))
+            return false;
+        if (mixinClassName.contains("DynamicTreesFallingTreeMixin")
+                && !isModLoaded("dynamictrees"))
             return false;
 
         return true;
     }
 
     @Override
-    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
-    }
+    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {}
 
     @Override
     public List<String> getMixins() {
@@ -44,11 +72,8 @@ public class JobsAddonMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override
-    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-    }
+    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
 
     @Override
-    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-    }
-
+    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
 }
