@@ -59,6 +59,9 @@ public class JobsAddonMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.contains("DynamicTreesFallingTreeMixin")
                 && !isModLoaded("dynamictrees"))
             return false;
+        if (mixinClassName.contains("KineticBlockMixin")
+                && !isModLoaded("create"))
+            return false;
 
         return true;
     }
